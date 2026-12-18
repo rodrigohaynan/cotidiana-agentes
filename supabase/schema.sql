@@ -19,7 +19,9 @@ create index if not exists documentos_fts_idx on documentos using gin (fts);
 -- Busca em português; palavras soltas viram "OU" para achar mais resultados.
 create or replace function buscar_documentos(consulta text, limite int default 5)
 returns table (id uuid, titulo text, pasta text, trecho text, rank real)
-language sql stable as $$
+language sql stable
+set search_path = public
+as $$
   select d.id, d.titulo, d.pasta,
          ts_headline('portuguese', d.conteudo, q,
            'MaxFragments=3, MaxWords=60, MinWords=20, StartSel=**, StopSel=**, FragmentDelimiter=" … "'),
@@ -31,6 +33,7 @@ language sql stable as $$
   order by 5 desc
   limit limite;
 $$;
+revoke execute on function buscar_documentos(text, int) from public, anon, authenticated;
 
 -- AGENTES -------------------------------------------------------------
 create table if not exists agentes (
